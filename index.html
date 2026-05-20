@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a1f2e" />
+  <meta name="description" content="Offline melody transcription to staff notation from audio" />
+  <title>Melody Paper Generator</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon-192.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Libraries: cached by service worker for offline use -->
+  <script src="https://cdn.jsdelivr.net/npm/vexflow@3.0.9/releases/vexflow-min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/wavesurfer.js@6.6.4/dist/wavesurfer.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <h1>Melody Paper Generator</h1>
+    <p class="tagline">Waveform, beats, and pitched staff notation — offline after install. Best for single-line (monophonic) parts.</p>
+  </header>
+
+  <main class="layout">
+    <section class="panel upload-panel" aria-label="Audio upload">
+      <div id="dropzone" class="dropzone" tabindex="0">
+        <input type="file" id="file-input" accept="audio/mpeg,audio/wav,.mp3,.wav" hidden />
+        <p><strong>Drop MP3 or WAV</strong> or click to browse.</p>
+        <p class="hint">Keyboard: Space play/pause · ← → seek · +/- zoom waveform</p>
+      </div>
+      <div id="file-meta" class="file-meta hidden"></div>
+    </section>
+
+    <section class="panel controls-panel" aria-label="Playback and tempo">
+      <div class="row wrap">
+        <button type="button" id="btn-play" class="btn primary">Play</button>
+        <button type="button" id="btn-pause" class="btn">Pause</button>
+        <button type="button" id="btn-stop" class="btn">Stop</button>
+        <label class="vol">
+          <span>Volume</span>
+          <input type="range" id="volume" min="0" max="100" value="80" />
+        </label>
+      </div>
+      <div class="row wrap bpm-row">
+        <label>
+          BPM
+          <input type="number" id="bpm-input" min="40" max="300" value="120" step="1" />
+        </label>
+        <span id="bpm-detected" class="badge">Detected: —</span>
+        <label class="tsig">
+          Time sig.
+          <select id="timesig">
+            <option value="4/4" selected>4/4</option>
+            <option value="3/4">3/4</option>
+            <option value="2/4">2/4</option>
+          </select>
+        </label>
+        <button type="button" id="btn-analyze" class="btn">Re-analyze beats</button>
+      </div>
+      <div class="row zoom-row">
+        <span>Waveform zoom</span>
+        <input type="range" id="zoom" min="10" max="400" value="50" />
+      </div>
+    </section>
+
+    <section class="panel waveform-panel" aria-label="Waveform">
+      <div class="wave-scroll" id="wave-scroll">
+        <div id="waveform" class="waveform"></div>
+        <div id="beat-overlay" class="beat-overlay" aria-hidden="true"></div>
+      </div>
+      <div class="waveform-tools">
+        <button type="button" id="btn-add-beat" class="btn small">Add beat at cursor</button>
+        <button type="button" id="btn-clear-beats" class="btn small danger">Clear all beats</button>
+        <span class="hint">Click overlay near a marker to remove that beat (tolerance by zoom).</span>
+      </div>
+    </section>
+
+    <section class="panel notation-panel" aria-label="Notation">
+      <div class="notation-toolbar">
+        <button type="button" id="btn-build-score" class="btn">Build staff notation from beats</button>
+        <span id="notation-status" class="hint"></span>
+      </div>
+      <div id="notation-editor" class="notation-editor">
+        <p class="hint empty-msg" id="notation-empty">Load audio, set beats, then build notation. Pitch is estimated per beat interval (monophonic).</p>
+        <div id="notation-list" class="notation-list hidden"></div>
+      </div>
+      <div id="vex-container" class="vex-container"></div>
+    </section>
+
+    <section class="panel export-panel" aria-label="Export and project">
+      <div class="row wrap">
+        <button type="button" id="btn-export-pdf" class="btn">Export PDF</button>
+        <button type="button" id="btn-export-png" class="btn">Export PNG</button>
+        <button type="button" id="btn-export-json" class="btn">Export JSON</button>
+        <label class="btn file-label">
+          Import JSON
+          <input type="file" id="import-json" accept="application/json,.json" hidden />
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <span id="sw-status" class="sw-status"></span>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
